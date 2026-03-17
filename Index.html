@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Poseidon's Code — RoboSub 2026</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #04070f;
+      --s1: #060a14;
+      --s2: #070c18;
+      --s3: #08101e;
+      --s4: #070e1b;
+      --s5: #060c17;
+      --s6: #050a13;
+      --card: rgba(255, 255, 255, 0.03);
+      --border: rgba(255, 255, 255, 0.07);
+      --hi: rgba(255, 255, 255, 0.12);
+      --blue: #5b9cf6;
+      --blue-d: rgba(91, 156, 246, 0.1);
+      --cyan: #22d3ee;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --text: #b8c5d6;
+      --muted: #3d4f63;
+      --white: #f0f4ff;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    ::selection {
+      background: rgba(91, 156, 246, 0.2);
+      color: #fff;
+    }
+
+    ::-webkit-scrollbar {
+      width: 2px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(91, 156, 246, 0.3);
+    }
+
+    /* ── CURSOR ── */
+    #cur {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+    }
+
+    #cur svg {
+      display: block;
+      transition: transform 0.15s;
+    }
+
+    #cur.hover svg {
+      transform: scale(1.6);
+    }
+
+    /* ── DEPTH HUD (fixed left) ── */
+    #depth-hud {
+      position: fixed;
+      left: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    .depth-track {
+      width: 1px;
+      height: 260px;
+      background: var(--border);
+      position: relative;
+      margin: 8px 0;
+    }
+
+    .depth-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      background: linear-gradient(180deg, var(--blue), var(--cyan));
+      transition: height 0.4s ease;
+    }
+
+    .depth-sub {
+      position: absolute;
+      left: -8px;
+      width: 17px;
+      height: 17px;
+      transition: top 0.4s ease;
+    }
+
+    .depth-sub svg {
+      display: block;
+    }
+
+    .depth-label {
+      font-family: 'Space Mono', monospace;
+      font-size: .55rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+
+    .depth-num {
+      font-family: 'Space Mono', monospace;
+      font-size: .7rem;
+      color: var(--blue);
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .depth-unit {
+      font-family: 'Space Mono', monospace;
+      font-size: .5rem;
+      color: var(--muted);
+    }
+
+    .depth-dots {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      position: absolute;
+      right: -20px;
+      top: 0;
+    }
+
+    .depth-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .depth-dot.lit {
+      background: var(--blue);
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 600;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3rem 0 80px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(4, 7, 15, 0.85);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .nav-logo img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(91, 156, 246, 0.35);
+    }
+
+    .nav-name {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: .5px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0;
+      list-style: none;
+    }
+
+    .nav-links a {
+      display: block;
+      padding: 0 .9rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      line-height: 52px;
+      transition: color .2s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.on {
+      color: var(--blue);
+    }
+
+    .nav-ping {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--muted);
+    }
+
+    .ping-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: ping 2s infinite;
+    }
+
+    @keyframes ping {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: .4;
+        transform: scale(.7);
+      }
+    }
+
+    /* ── OCEAN CANVAS ── */
+    #ocean {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── SECTIONS ── */
+    .sec {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 7rem 3rem 5rem 100px;
+    }
+
+    .sec-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── DEPTH BADGE ── */
+    .depth-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--blue);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 1.4rem;
+      border: 1px solid rgba(91, 156, 246, 0.2);
+      padding: .3rem .7rem;
+      background: rgba(91, 156, 246, 0.06);
+    }
+
+    .depth-badge::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--blue);
+      animation: ping 1.5s infinite;
+    }
+
+    /* ── HERO ── */
+    #s0 {
+      min-height: 100vh;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 4rem;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: .62rem;
+      color: var(--cyan);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(3.2rem, 5.5vw, 5.8rem);
+      line-height: .96;
+      color: var(--white);
+      letter-spacing: -2px;
+      margin-bottom: 1.6rem;
+    }
+
+    .hero-title em {
+      display: block;
+      color: var(--blue);
+      font-style: normal;
+      font-size: .55em;
+      font-weight: 600;
+      letter-spacing: 0px;
+    }
+
+    .hero-sub {
+      font-size: .92rem;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 480px;
+      margin-bottom: 2.5rem;
+      font-weight: 400;
+    }
+
+    .hero-ctas {
+      display: flex;
+      gap: .8rem;
+    }
+
+    .btn {
+      padding: .65rem 1.5rem;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: all .2s;
+      display: inline-block;
+      font-family: 'Syne', sans-serif;
+      border: 1px solid transparent;
+    }
+
+    .btn-p {
+      background: var(--blue);
+      color: var(--bg);
+      border-color: var(--blue);
+    }
+
+    .btn-p:hover {
+      background: transparent;
+      color: var(--blue);
+    }
+
+    .btn-g {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .btn-g:hover {
+      color: var(--white);
+      border-color: var(--hi);
+    }
+
+    /* Hero right — mission card */
+    .mission-card {
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .mc-header {
+      padding: .8rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mc-title {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+    }
+
+    .mc-status {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--green);
+    }
+
+    .mc-status::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: ping 2s infinite;
+    }
+
+    .mc-logo {
+      padding: 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mc-logo img {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 2px solid rgba(91, 156, 246, 0.25);
+    }
+
+    .mc-rows {
+      padding: 0;
+    }
+
+    .mc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .75rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+    }
+
+    .mc-row:last-child {
+      border: none;
+    }
+
+    .mc-row:hover {
+      background: rgba(91, 156, 246, 0.04);
+    }
+
+    .mc-key {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--muted);
+      letter-spacing: .5px;
+    }
+
+    .mc-val {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mc-val.hi {
+      color: var(--blue);
+    }
+
+    .mc-val.go {
+      color: var(--green);
+    }
+
+    /* ── ABOUT ── */
+    #s1 {
+      background: linear-gradient(180deg, transparent, rgba(91, 156, 246, 0.02) 50%, transparent);
+    }
+
+    .about-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: start;
+    }
+
+    .body-text p {
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.9;
+      margin-bottom: 1.2rem;
+    }
+
+    .body-text p strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pillars {
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      margin-top: 2rem;
+    }
+
+    .pillar {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: 1rem 1.2rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      transition: border-color .2s, background .2s;
+    }
+
+    .pillar:hover {
+      border-color: rgba(91, 156, 246, 0.25);
+      background: rgba(91, 156, 246, 0.04);
+    }
+
+    .p-num {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--blue);
+      min-width: 20px;
+      padding-top: 1px;
+    }
+
+    .p-body h4 {
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: .2rem;
+    }
+
+    .p-body p {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .stat-cluster {
+      display: flex;
+      flex-direction: column;
+      gap: .8rem;
+    }
+
+    .big-stat {
+      border: 1px solid var(--border);
+      padding: 1.5rem 1.8rem;
+      background: var(--card);
+    }
+
+    .bs-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 3rem;
+      color: var(--blue);
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: .3rem;
+    }
+
+    .bs-label {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .stat-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .8rem;
+    }
+
+    .inst-cards {
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+      margin-top: .8rem;
+    }
+
+    .inst {
+      border: 1px solid var(--border);
+      padding: 1.1rem 1.3rem;
+      background: var(--card);
+    }
+
+    .inst h5 {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: .25rem;
+    }
+
+    .inst p {
+      font-size: .75rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .inst-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: .55rem;
+      color: var(--blue);
+      letter-spacing: 1px;
+      margin-top: .4rem;
+      display: block;
+    }
+
+    /* ── ACHIEVEMENTS ── */
+    #s2 {}
+
+    .ach-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      margin-top: 1rem;
+    }
+
+    .ach-list {
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+    }
+
+    .ach {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: .9rem 1.1rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      transition: all .2s;
+    }
+
+    .ach:hover {
+      border-color: rgba(91, 156, 246, 0.2);
+      transform: translateX(4px);
+    }
+
+    .ach-icon {
+      font-size: .9rem;
+      min-width: 20px;
+      margin-top: 1px;
+    }
+
+    .ach h5 {
+      font-size: .83rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: .1rem;
+    }
+
+    .ach p {
+      font-size: .73rem;
+      color: var(--muted);
+    }
+
+    .mentor-card {
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 1.8rem;
+      height: fit-content;
+      position: sticky;
+      top: 80px;
+    }
+
+    .mc2-label {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      margin-bottom: 1rem;
+    }
+
+    .mc2-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: var(--white);
+      line-height: 1.2;
+      margin-bottom: .8rem;
+    }
+
+    .mc2-body {
+      font-size: .82rem;
+      color: var(--muted);
+      line-height: 1.8;
+      margin-bottom: 1.4rem;
+    }
+
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
+
+    .result {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    .result::before {
+      content: '';
+      width: 16px;
+      height: 1px;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+
+    /* ── AUV ── */
+    #s3 {}
+
+    .auv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+    }
+
+    .tech-rows {
+      margin-top: 1.5rem;
+    }
+
+    .tr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .7rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tr:last-child {
+      border: none;
+    }
+
+    .tr-k {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--muted);
+      letter-spacing: .5px;
+    }
+
+    .tr-v {
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tr-v.hi {
+      color: var(--blue);
+    }
+
+    .sys-tiles {
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+    }
+
+    .sys {
+      border: 1px solid var(--border);
+      padding: 1.2rem;
+      background: var(--card);
+      transition: border-color .2s;
+    }
+
+    .sys:hover {
+      border-color: rgba(91, 156, 246, 0.2);
+    }
+
+    .sys-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: .4rem;
+    }
+
+    .sys-name {
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .sys-pct {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--blue);
+    }
+
+    .sys-desc {
+      font-size: .75rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: .7rem;
+    }
+
+    .bar {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      transition: width 1.4s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    /* ── EXPOSURE ── */
+    #s4 {}
+
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      border: 1px solid var(--border);
+      margin-top: 2.5rem;
+    }
+
+    .exp-cell {
+      padding: 1.8rem 1.5rem;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      transition: background .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .exp-cell::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--blue), transparent);
+      transform: scaleX(0);
+      transition: transform .3s;
+    }
+
+    .exp-cell:hover {
+      background: var(--card);
+    }
+
+    .exp-cell:hover::after {
+      transform: scaleX(1);
+    }
+
+    .exp-cell:nth-child(3n) {
+      border-right: none;
+    }
+
+    .exp-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 2rem;
+      color: var(--blue);
+      letter-spacing: -1px;
+      margin-bottom: .3rem;
+    }
+
+    .exp-chan {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: .25rem;
+    }
+
+    .exp-reach {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--muted);
+      letter-spacing: .5px;
+      margin-bottom: .7rem;
+    }
+
+    .exp-desc {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── PARTNER ── */
+    #s5 {}
+
+    .partner-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: start;
+      margin-top: 1rem;
+    }
+
+    .inst-partner-list {
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+      margin-top: 1.5rem;
+    }
+
+    .ip {
+      border: 1px solid var(--border);
+      padding: 1.3rem;
+      background: var(--card);
+      transition: border-color .2s;
+    }
+
+    .ip:hover {
+      border-color: rgba(91, 156, 246, 0.2);
+    }
+
+    .ip h5 {
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: .3rem;
+    }
+
+    .ip p {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .ip-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: .55rem;
+      color: var(--blue);
+      letter-spacing: 1px;
+      margin-top: .5rem;
+      display: block;
+    }
+
+    .request-card {
+      border: 1px solid rgba(91, 156, 246, 0.2);
+      padding: 2rem;
+      background: rgba(91, 156, 246, 0.04);
+    }
+
+    .rc-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--blue);
+      letter-spacing: 2px;
+      margin-bottom: .8rem;
+    }
+
+    .rc-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: var(--white);
+      margin-bottom: .8rem;
+      line-height: 1.2;
+    }
+
+    .rc-body {
+      font-size: .82rem;
+      color: var(--muted);
+      line-height: 1.8;
+      margin-bottom: 1.5rem;
+    }
+
+    .rc-meta {
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .rcm {
+      display: flex;
+      justify-content: space-between;
+      padding: .5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rcm:last-child {
+      border: none;
+    }
+
+    .rcm span:first-child {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--muted);
+    }
+
+    .rcm span:last-child {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .deadline-pill {
+      padding: .6rem 1rem;
+      background: rgba(251, 191, 36, 0.06);
+      border: 1px solid rgba(251, 191, 36, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .dl-label {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--amber);
+    }
+
+    .dl-val {
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    /* ── CONTACT ── */
+    #s6 {}
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: start;
+    }
+
+    .c-rows {
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+      margin-top: 1.5rem;
+    }
+
+    .cr {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      padding: .8rem 1rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .cr-k {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--muted);
+      letter-spacing: .5px;
+      min-width: 72px;
+    }
+
+    .cr-v {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cr-v a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    .cta-card {
+      border: 1px solid var(--border);
+      padding: 2rem;
+      background: var(--card);
+    }
+
+    .cta-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: var(--white);
+      margin-bottom: .8rem;
+      line-height: 1.2;
+    }
+
+    .cta-body {
+      font-size: .85rem;
+      color: var(--muted);
+      line-height: 1.8;
+      margin-bottom: 2rem;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 10;
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 3rem 2.5rem 100px;
+      background: rgba(4, 7, 15, 0.95);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+    }
+
+    .foot-brand {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+
+    .foot-brand img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(91, 156, 246, 0.3);
+    }
+
+    .foot-brand span {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .foot-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .foot-links a {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 1px;
+      transition: color .2s;
+    }
+
+    .foot-links a:hover {
+      color: var(--blue);
+    }
+
+    .foot-copy {
+      font-family: 'Space Mono', monospace;
+      font-size: .58rem;
+      color: var(--muted);
+    }
+
+    /* ── SECTION TITLE ── */
+    .st {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      color: var(--white);
+      line-height: 1.05;
+      letter-spacing: -1px;
+      margin-bottom: 1rem;
+    }
+
+    /* ── SCAN LINE ── */
+    .scanline {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 0, 0, 0.015) 3px, rgba(0, 0, 0, 0.015) 4px);
+    }
+
+    /* ── REVEAL ── */
+    .rv {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+
+    .rv.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .rv-l {
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+
+    .rv-l.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .rv-r {
+      opacity: 0;
+      transform: translateX(20px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+
+    .rv-r.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .d1 {
+      transition-delay: .07s;
+    }
+
+    .d2 {
+      transition-delay: .14s;
+    }
+
+    .d3 {
+      transition-delay: .21s;
+    }
+
+    .d4 {
+      transition-delay: .28s;
+    }
+
+    .d5 {
+      transition-delay: .35s;
+    }
+
+    @media(max-width:960px) {
+      .sec {
+        padding: 6rem 1.5rem 5rem 1.5rem;
+      }
+
+      nav {
+        padding: 0 1.5rem;
+      }
+
+      #depth-hud {
+        display: none;
+      }
+
+      .hero-grid,
+      .about-split,
+      .ach-grid,
+      .auv-grid,
+      .partner-grid,
+      .contact-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .exp-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .stat-pair {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .mentor-card {
+        position: static;
+      }
+    }
+
+    @media(max-width:600px) {
+      .exp-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stat-pair {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero-ctas {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="scanline"></div>
+
+  <!-- CUSTOM CURSOR -->
+  <div id="cur">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="4" fill="rgba(91,156,246,0.9)" />
+      <line x1="12" y1="2" x2="12" y2="7" stroke="rgba(91,156,246,0.5)" stroke-width="1" />
+      <line x1="12" y1="17" x2="12" y2="22" stroke="rgba(91,156,246,0.5)" stroke-width="1" />
+      <line x1="2" y1="12" x2="7" y2="12" stroke="rgba(91,156,246,0.5)" stroke-width="1" />
+      <line x1="17" y1="12" x2="22" y2="12" stroke="rgba(91,156,246,0.5)" stroke-width="1" />
+    </svg>
+  </div>
+
+  <!-- OCEAN CANVAS -->
+  <canvas id="ocean"></canvas>
+
+  <!-- DEPTH HUD -->
+  <div id="depth-hud">
+    <div class="depth-num" id="depth-num">0.0</div>
+    <div class="depth-unit">m</div>
+    <div class="depth-track">
+      <div class="depth-fill" id="depth-fill"></div>
+      <div class="depth-sub" id="depth-sub">
+        <svg width="17" height="17" viewBox="0 0 17 17">
+          <ellipse cx="8" cy="9" rx="7" ry="4" fill="none" stroke="rgba(91,156,246,0.8)" stroke-width="1" />
+          <rect x="5" y="5" width="6" height="5" rx="1" fill="rgba(91,156,246,0.15)" stroke="rgba(91,156,246,0.8)"
+            stroke-width="1" />
+          <line x1="8" y1="2" x2="8" y2="5" stroke="rgba(91,156,246,0.6)" stroke-width="1" />
+          <line x1="7" y1="1.5" x2="9" y2="1.5" stroke="rgba(91,156,246,0.6)" stroke-width=".8" />
+        </svg>
+      </div>
+      <div class="depth-dots" id="depth-dots"></div>
+    </div>
+    <div class="depth-label">DEPTH</div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#s0" class="nav-logo">
+      <img src="TEAM LOGO.jpg" alt="Logo" />
+      <span class="nav-name">Poseidon's Code</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#s0">Surface</a></li>
+      <li><a href="#s1">Team</a></li>
+      <li><a href="#s2">Record</a></li>
+      <li><a href="#s3">AUV</a></li>
+      <li><a href="#s4">Reach</a></li>
+      <li><a href="#s5">Partner</a></li>
+      <li><a href="#s6">Contact</a></li>
+    </ul>
+    <div class="nav-ping">
+      <div class="ping-dot"></div>
+      <span id="nav-depth-label">0.0m — Surface</span>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 0 — SURFACE / HERO
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s0" data-depth="0" data-label="Surface">
+    <div class="sec-inner">
+      <div class="hero-grid">
+        <div>
+          <p class="hero-eyebrow rv">RoboSub 2026 · Irvine, California · July 11–16</p>
+          <h1 class="hero-title rv d1">
+            Project<br />Poseidon's<br />Code
+            <em>First School–University AUV Team in South Asia</em>
+          </h1>
+          <p class="hero-sub rv d2">Co-founded by Dhaka Residential Model College and United International University.
+            Mentored by RoboSub 2020 World Champions. Competing on the world stage.</p>
+          <div class="hero-ctas rv d3">
+            <a href="#s3" class="btn btn-p">Explore Poseidon-1</a>
+            <a href="#s5" class="btn btn-g">Partner With Us</a>
+          </div>
+        </div>
+        <div class="mission-card rv-r">
+          <div class="mc-header">
+            <span class="mc-title">MISSION_BRIEF.LOG</span>
+            <span class="mc-status">ACTIVE</span>
+          </div>
+          <div class="mc-logo">
+            <img src="/mnt/user-data/uploads/1773732020944_image.png" alt="Logo" />
+          </div>
+          <div class="mc-rows">
+            <div class="mc-row"><span class="mc-key">Competition</span><span class="mc-val hi">RoboSub 2026</span></div>
+            <div class="mc-row"><span class="mc-key">Venue</span><span class="mc-val">Irvine, CA</span></div>
+            <div class="mc-row"><span class="mc-key">Dates</span><span class="mc-val">July 11–16, 2026</span></div>
+            <div class="mc-row"><span class="mc-key">AUV</span><span class="mc-val hi">Poseidon-1</span></div>
+            <div class="mc-row"><span class="mc-key">Advisor</span><span class="mc-val">Md Abid Hossain</span></div>
+            <div class="mc-row"><span class="mc-key">Institutions</span><span class="mc-val">DRMC + UIU</span></div>
+            <div class="mc-row"><span class="mc-key">Status</span><span class="mc-val go">Pool Testing</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 1 — TEAM / ABOUT  (−30m)
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s1" data-depth="30" data-label="Briefing Room">
+    <div class="sec-inner">
+      <div class="depth-badge rv">−30m — Briefing Room</div>
+      <h2 class="st rv d1">South Asia's first<br />joint school–university<br />AUV team.</h2>
+      <div class="about-split" style="margin-top:3rem;">
+        <div class="body-text rv-l">
+          <p>Project Poseidon's Code is the <strong>first jointly organized high school and university AUV team in South
+              Asia.</strong> The initiative and identity originate from Dhaka Residential Model College. United
+            International University provides mentoring and institutional support.</p>
+          <p>In January 2025, DRMC was declared the winner of the <strong>Sheikh Zayed Sustainable Prize by NYU Abu
+              Dhabi</strong> — officially the Best High School in South Asia. Our UIU partnership provides access to the
+            <strong>Centre for Artificial Intelligence and Robotics (CAIR)</strong> — laboratory facilities rarely
+            available to high school teams competing internationally.
+          </p>
+          <div class="pillars">
+            <div class="pillar">
+              <span class="p-num">01</span>
+              <div class="p-body">
+                <h4>Two institutional networks</h4>
+                <p>DRMC and UIU — two distinct media ecosystems, two audiences, and a national story that reaches
+                  Bangladesh's 170M population.</p>
+              </div>
+            </div>
+            <div class="pillar">
+              <span class="p-num">02</span>
+              <div class="p-body">
+                <h4>Confirmed national STEM tour</h4>
+                <p>Live demonstrations across all 8 divisions of Bangladesh — Dhaka, Chittagong, Sylhet, Rajshahi,
+                  Khulna, Barisal, Mymensingh, Rangpur.</p>
+              </div>
+            </div>
+            <div class="pillar">
+              <span class="p-num">03</span>
+              <div class="p-body">
+                <h4>RoboSub 2020 World Champions as mentors</h4>
+                <p>Collaboration with Team Inspiration from San Diego — on-ground support in Irvine during RoboSub 2026.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-cluster rv-r">
+          <div class="stat-pair">
+            <div class="big-stat">
+              <div class="bs-num">170M</div>
+              <div class="bs-label">People in Bangladesh reachable through national media coverage</div>
+            </div>
+            <div class="big-stat">
+              <div class="bs-num">8</div>
+              <div class="bs-label">Divisions covered in our confirmed national STEM tour</div>
+            </div>
+          </div>
+          <div class="stat-pair">
+            <div class="big-stat">
+              <div class="bs-num">10K+</div>
+              <div class="bs-label">Students and educators on the STEM tour</div>
+            </div>
+            <div class="big-stat">
+              <div class="bs-num">5K+</div>
+              <div class="bs-label">Live audience at RoboSub 2026, Irvine</div>
+            </div>
+          </div>
+          <div class="inst-cards">
+            <div class="inst">
+              <h5>Dhaka Residential Model College</h5>
+              <p>Sheikh Zayed Sustainable Prize — Best High School in South Asia, NYU Abu Dhabi, Jan 2025. Founding
+                institution of Project Poseidon's Code.</p>
+              <span class="inst-tag">Lead Institution</span>
+            </div>
+            <div class="inst">
+              <h5>United International University</h5>
+              <p>Technical mentorship through CAIR — Centre for Artificial Intelligence and Robotics. Faculty, senior
+                students, laboratory access.</p>
+              <span class="inst-tag">Academic Partner</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 2 — ACHIEVEMENTS  (−80m)
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s2" data-depth="80" data-label="Trophy Deck">
+    <div class="sec-inner">
+      <div class="depth-badge rv">−80m — Trophy Deck</div>
+      <h2 class="st rv d1">An award record<br />that speaks for itself.</h2>
+      <div class="ach-grid" style="margin-top:3rem;">
+        <div class="ach-list">
+          <div class="ach rv d1"><span class="ach-icon">🥇</span>
+            <div>
+              <h5>3× Gold Medal — International Robot Olympiad</h5>
+              <p>Three consecutive gold medals, 2023, 2024, and 2025.</p>
+            </div>
+          </div>
+          <div class="ach rv d2"><span class="ach-icon">🏆</span>
+            <div>
+              <h5>Champions — South Korean Ministry of Education e-icon World Contest</h5>
+              <p>High School Category, 2025.</p>
+            </div>
+          </div>
+          <div class="ach rv d3"><span class="ach-icon">🥈</span>
+            <div>
+              <h5>Silver Medal — 26th International Robot Olympiad, South Korea</h5>
+              <p>2025.</p>
+            </div>
+          </div>
+          <div class="ach rv d1"><span class="ach-icon">🚀</span>
+            <div>
+              <h5>10th Place Overall — NASA HERC 2025</h5>
+              <p>Human Exploration Rover Challenge.</p>
+            </div>
+          </div>
+          <div class="ach rv d2"><span class="ach-icon">🌍</span>
+            <div>
+              <h5>Global Nominee — NASA Space Apps Challenge 2024</h5>
+            </div>
+          </div>
+          <div class="ach rv d3"><span class="ach-icon">💧</span>
+            <div>
+              <h5>Top 2nd Country Finalist — Stockholm Junior Water Prize</h5>
+              <p>National Finalist 2024 and 2025. Top 2nd Country 2025.</p>
+            </div>
+          </div>
+          <div class="ach rv d1"><span class="ach-icon">🌾</span>
+            <div>
+              <h5>9th of 236+ Teams — Shape the Future of Food Challenge 2025</h5>
+            </div>
+          </div>
+          <div class="ach rv d2"><span class="ach-icon">🥇</span>
+            <div>
+              <h5>Gold Medal + MIICA Special Prize — WICE 2024, Malaysia</h5>
+            </div>
+          </div>
+        </div>
+        <div class="mentor-card rv-r">
+          <p class="mc2-label">Mentorship Partnership</p>
+          <h3 class="mc2-title">We train with RoboSub's 2020 World Champions.</h3>
+          <p class="mc2-body">We collaborate with <strong style="color:var(--white)">Team Inspiration</strong> from San
+            Diego — the team that won RoboSub 2020 outright. No other Bangladeshi team competing at RoboSub has access
+            to this level of mentorship and on-ground support in California.</p>
+          <div class="result-list">
+            <div class="result">1st Place Overall — RoboSub 2020</div>
+            <div class="result">1st Place Technical Paper</div>
+            <div class="result">1st Place Web Page</div>
+            <div class="result">2nd Place Video</div>
+            <div class="result">On-ground support in San Diego, RoboSub 2026</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 3 — AUV  (−150m)
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s3" data-depth="150" data-label="Engineering Bay">
+    <div class="sec-inner">
+      <div class="depth-badge rv">−150m — Engineering Bay</div>
+      <h2 class="st rv d1">Poseidon-1</h2>
+      <div class="auv-grid" style="margin-top:2rem;">
+        <div class="rv-l">
+          <p style="font-size:.9rem;color:var(--muted);line-height:1.9;margin-bottom:1.2rem;">Poseidon-1 is a <strong
+              style="color:var(--text)">fully custom-designed AUV in active pool testing.</strong> Navigation built
+            around a sensor-fused Extended Kalman Filter integrating DVL velocity, IMU attitude, and pressure depth for
+            6-DOF state estimation.</p>
+          <p style="font-size:.9rem;color:var(--muted);line-height:1.9;margin-bottom:1.2rem;">Electronics housed in
+            <strong style="color:var(--text)">professional-grade watertight enclosures</strong> with O-ring seals and
+            penetrator fittings. Pixhawk V6 is the standard recommended pairing for DVL A50 integration — already fully
+            mapped.
+          </p>
+          <p style="font-size:.9rem;color:var(--muted);line-height:1.9;margin-bottom:1.2rem;">Six weeks of dedicated
+            integration and pool testing allocated before departure for Irvine. A full integration and performance
+            report is delivered to every technology partner after competition.</p>
+          <div class="tech-rows">
+            <div class="tr"><span class="tr-k">Main Computer</span><span class="tr-v">NVIDIA Jetson Nano</span></div>
+            <div class="tr"><span class="tr-k">Flight Controller</span><span class="tr-v">Pixhawk V6</span></div>
+            <div class="tr"><span class="tr-k">Autonomy Stack</span><span class="tr-v hi">ROS 2</span></div>
+            <div class="tr"><span class="tr-k">Navigation</span><span class="tr-v">EKF — DVL + IMU + Pressure</span>
+            </div>
+            <div class="tr"><span class="tr-k">Primary Velocity Sensor</span><span class="tr-v hi">Water Linked DVL
+                A50</span></div>
+            <div class="tr"><span class="tr-k">Sealing</span><span class="tr-v">O-ring + Penetrator fittings</span>
+            </div>
+            <div class="tr"><span class="tr-k">Pre-departure Testing</span><span class="tr-v">6 weeks pool
+                integration</span></div>
+          </div>
+        </div>
+        <div class="sys-tiles rv-r">
+          <div class="sys">
+            <div class="sys-top"><span class="sys-name">Navigation & State Estimation</span><span class="sys-pct">6-DOF
+                EKF</span></div>
+            <p class="sys-desc">Sensor-fused EKF — DVL velocity + IMU attitude + pressure depth. Position degrades
+              within seconds without DVL in GPS-denied underwater conditions.</p>
+            <div class="bar">
+              <div class="bar-fill" data-w="90"></div>
+            </div>
+          </div>
+          <div class="sys">
+            <div class="sys-top"><span class="sys-name">Autonomy & Mission Planning</span><span class="sys-pct">ROS
+                2</span></div>
+            <p class="sys-desc">ROS 2 navigation stack on Jetson Nano. Gate traversal, bin drop, and target acquisition
+              fully autonomous.</p>
+            <div class="bar">
+              <div class="bar-fill" data-w="85"></div>
+            </div>
+          </div>
+          <div class="sys">
+            <div class="sys-top"><span class="sys-name">Computer Vision Pipeline</span><span
+                class="sys-pct">Active</span></div>
+            <p class="sys-desc">Vision pipeline on Jetson Nano for task detection, target acquisition, and obstacle
+              avoidance during competition.</p>
+            <div class="bar">
+              <div class="bar-fill" data-w="80"></div>
+            </div>
+          </div>
+          <div class="sys">
+            <div class="sys-top"><span class="sys-name">Electronics & Waterproofing</span><span class="sys-pct">Pixhawk
+                V6</span></div>
+            <p class="sys-desc">Professional-grade watertight enclosures, O-ring seals, penetrator fittings rated beyond
+              operational depth.</p>
+            <div class="bar">
+              <div class="bar-fill" data-w="95"></div>
+            </div>
+          </div>
+          <div class="sys">
+            <div class="sys-top"><span class="sys-name">DVL Integration</span><span class="sys-pct">Planned</span></div>
+            <p class="sys-desc">ArduSub and Pixhawk documentation reviewed. Full driver configuration and EKF tuning
+              already mapped. Integration planned, not improvised.</p>
+            <div class="bar">
+              <div class="bar-fill" data-w="75"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 4 — EXPOSURE  (−250m)
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s4" data-depth="250" data-label="Signal Room">
+    <div class="sec-inner">
+      <div class="depth-badge rv">−250m — Signal Room</div>
+      <h2 class="st rv d1">Every channel.<br />Every audience.</h2>
+      <p style="font-size:.9rem;color:var(--muted);max-width:580px;line-height:1.8;margin-top:.8rem;" class="rv d2">Not
+        a logo on a robot — a multi-platform brand presence spanning months, multiple countries, and audiences no single
+        university team can reach.</p>
+      <div class="exp-grid rv">
+        <div class="exp-cell">
+          <div class="exp-num">5,000+</div>
+          <div class="exp-chan">RoboSub 2026 — Live Audience</div>
+          <div class="exp-reach">Irvine, California · July 2026</div>
+          <p class="exp-desc">Hull branding on Poseidon-1 seen by engineers, researchers, U.S. Navy officials, and
+            marine technologists from 20+ nations. All photography and video archived permanently by RoboNation.</p>
+        </div>
+        <div class="exp-cell">
+          <div class="exp-num">Permanent</div>
+          <div class="exp-chan">RoboNation Technical Design Report</div>
+          <div class="exp-reach">Global archive · Annual reach</div>
+          <p class="exp-desc">TDR published and archived internationally. Sponsor credited as Official Navigation
+            Technology Partner with a dedicated technical integration section. Permanent organic placement in
+            engineering search.</p>
+        </div>
+        <div class="exp-cell">
+          <div class="exp-num">10,000+</div>
+          <div class="exp-chan">National STEM Tour — All 8 Divisions</div>
+          <div class="exp-reach">Bangladesh · Confirmed</div>
+          <p class="exp-desc">Live demonstrations across Dhaka, Chittagong, Sylhet, Rajshahi, Khulna, Barisal,
+            Mymensingh, and Rangpur. The future engineers and procurement decision-makers of Bangladesh are in those
+            rooms.</p>
+        </div>
+        <div class="exp-cell">
+          <div class="exp-num">500+</div>
+          <div class="exp-chan">International STEM Engagements</div>
+          <div class="exp-reach">USA & Canada</div>
+          <p class="exp-desc">Branding accompanies us to international STEM events in the United States and Canada,
+            reaching an engineering community separate from the competition circuit entirely.</p>
+        </div>
+        <div class="exp-cell">
+          <div class="exp-num">5,000+</div>
+          <div class="exp-chan">Social Media Campaign</div>
+          <div class="exp-reach">Per post · LinkedIn, Instagram, Facebook</div>
+          <p class="exp-desc">Minimum six sponsored posts across DVL unboxing, integration, pool testing, competition
+            day, and results. Product-focused content by real engineers using real hardware.</p>
+        </div>
+        <div class="exp-cell">
+          <div class="exp-num">Millions</div>
+          <div class="exp-chan">National Media — TV, Print, Digital</div>
+          <div class="exp-reach">Bangladesh · Population 170M</div>
+          <p class="exp-desc">Bangladesh's first school–university AUV team competing in California is national news.
+            TV, newspaper, and digital coverage — sponsor named in all press releases as official technology partner.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 5 — PARTNERS  (−380m)
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s5" data-depth="380" data-label="Command Centre">
+    <div class="sec-inner">
+      <div class="depth-badge rv">−380m — Command Centre</div>
+      <h2 class="st rv d1">Partner with us.</h2>
+      <div class="partner-grid" style="margin-top:2.5rem;">
+        <div class="rv-l">
+          <p style="font-size:.9rem;color:var(--muted);line-height:1.8;margin-bottom:1.5rem;">We are finalizing our
+            partner list. A formal sponsorship agreement covers all deliverables. All shipping and customs clearance
+            handled by United International University.</p>
+          <div class="inst-partner-list">
+            <div class="ip">
+              <h5>Dhaka Residential Model College</h5>
+              <p>Sheikh Zayed Sustainable Prize — Best High School in South Asia. Founding institution. Lead team
+                identity, student roster, and outreach.</p>
+              <span class="ip-tag">Lead Institution</span>
+            </div>
+            <div class="ip">
+              <h5>United International University</h5>
+              <p>Technical mentorship through CAIR. Faculty expertise, senior students, and laboratory access for system
+                integration and testing.</p>
+              <span class="ip-tag">Academic & Technical Partner</span>
+            </div>
+            <div class="ip">
+              <h5>Team Inspiration — San Diego</h5>
+              <p>RoboSub 2020 World Champions. Proven competition strategy, advanced technical insight, and on-ground
+                support in Irvine.</p>
+              <span class="ip-tag">Mentorship Partner</span>
+            </div>
+          </div>
+        </div>
+        <div class="rv-r">
+          <div class="request-card">
+            <p class="rc-eyebrow">Technology Sponsorship Request</p>
+            <h3 class="rc-title">Water Linked DVL A50 — Full Equipment Sponsorship</h3>
+            <p class="rc-body">One unit of the Water Linked DVL A50 as a full equipment sponsorship for RoboSub 2026.
+              The DVL A50 is the primary velocity aiding sensor in our navigation stack — every gate traversal, bin
+              drop, and target acquisition depends on its accuracy. Integration is fully planned, not improvised.
+              ArduSub and Pixhawk documentation reviewed and EKF tuning already mapped.</p>
+            <div class="rc-meta">
+              <div class="rcm"><span>Units Requested</span><span>1× DVL A50</span></div>
+              <div class="rcm"><span>Integration Period</span><span>6 weeks pre-competition</span></div>
+              <div class="rcm"><span>Post-competition</span><span>Full technical report delivered</span></div>
+              <div class="rcm"><span>Logistics</span><span>Handled by UIU</span></div>
+            </div>
+            <div class="deadline-pill">
+              <span class="dl-label">Partner Response Deadline</span>
+              <span class="dl-val">March 25, 2026</span>
+            </div>
+            <a href="#s6" class="btn btn-p" style="width:100%;text-align:center;display:block;">Get In Touch</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     SECTION 6 — CONTACT  (−500m)
+═══════════════════════════════════════════ -->
+  <section class="sec" id="s6" data-depth="500" data-label="Deep Station">
+    <div class="sec-inner">
+      <div class="depth-badge rv">−500m — Deep Station</div>
+      <h2 class="st rv d1">Let's talk.</h2>
+      <div class="contact-grid" style="margin-top:2.5rem;">
+        <div class="rv-l">
+          <p style="font-size:.9rem;color:var(--muted);line-height:1.8;margin-bottom:1.5rem;">Available for a 20-minute
+            call at any time. Finalizing our partner list — responses by March 25, 2026 allow sufficient time for
+            shipping, customs clearance, and six weeks of integration and pool testing before July.</p>
+          <div class="c-rows">
+            <div class="cr"><span class="cr-k">Advisor</span><span class="cr-v">Md Abid Hossain — Lecturer, CSE,
+                UIU</span></div>
+            <div class="cr"><span class="cr-k">LinkedIn</span><span class="cr-v"><a
+                  href="https://linkedin.com/company/poseidonscode"
+                  target="_blank">linkedin.com/company/poseidonscode</a></span></div>
+            <div class="cr"><span class="cr-k">Institutions</span><span class="cr-v">DRMC + United International
+                University</span></div>
+            <div class="cr"><span class="cr-k">Location</span><span class="cr-v">Dhaka, Bangladesh</span></div>
+            <div class="cr"><span class="cr-k">Competition</span><span class="cr-v">RoboSub 2026 · Irvine, CA · July
+                11–16</span></div>
+            <div class="cr"><span class="cr-k">Deadline</span><span class="cr-v" style="color:var(--amber)">March 25,
+                2026</span></div>
+          </div>
+        </div>
+        <div class="rv-r">
+          <div class="cta-card">
+            <h3 class="cta-title">The most visible team at RoboSub 2026.</h3>
+            <p class="cta-body">No team at RoboSub 2026 will generate more media, more outreach, and more documented
+              brand presence for a technology partner. We represent a national milestone — Bangladesh's first
+              school–university AUV collaboration competing in California. That story reaches everywhere.</p>
+            <div class="deadline-pill" style="margin-bottom:1.5rem;">
+              <span class="dl-label">Partner Response Deadline</span>
+              <span class="dl-val">March 25, 2026</span>
+            </div>
+            <a href="https://linkedin.com/company/poseidonscode" target="_blank" class="btn btn-p"
+              style="width:100%;text-align:center;display:block;margin-bottom:.7rem;">Connect on LinkedIn</a>
+            <a href="#s4" class="btn btn-g" style="width:100%;text-align:center;display:block;">View Exposure Plan</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="foot-brand">
+      <img src="TEAM LOGO.jpg" alt="Logo" />
+      <span>Project Poseidon's Code — DRMC + UIU · Dhaka, Bangladesh</span>
+    </div>
+    <div class="foot-links">
+      <a href="#s1">Team</a>
+      <a href="#s2">Record</a>
+      <a href="#s3">AUV</a>
+      <a href="#s4">Reach</a>
+      <a href="#s5">Partner</a>
+      <a href="#s6">Contact</a>
+    </div>
+    <span class="foot-copy">RoboSub 2026 · Irvine, CA · July 11–16</span>
+  </footer>
+
+  <script>
+    // ─── CURSOR ───────────────────────────────
+    const cur = document.getElementById('cur');
+    let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+    let cx = mx, cy = my;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    document.querySelectorAll('a,button,.pillar,.ach,.sys,.exp-cell,.ip,.mc-row,.cr,.inst,.big-stat').forEach(el => {
+      el.addEventListener('mouseenter', () => cur.classList.add('hover'));
+      el.addEventListener('mouseleave', () => cur.classList.remove('hover'));
+    });
+    function animCur() {
+      cx += (mx - cx) * 0.14; cy += (my - cy) * 0.14;
+      cur.style.left = cx + 'px'; cur.style.top = cy + 'px';
+      requestAnimationFrame(animCur);
+    }
+    animCur();
+
+    // ─── OCEAN CANVAS ─────────────────────────
+    const cvs = document.getElementById('ocean');
+    const ctx = cvs.getContext('2d');
+    let W, H, T = 0;
+    function resize() { W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight; }
+    resize(); window.addEventListener('resize', resize);
+
+    // scroll-driven ocean depth color
+    let scrollDepth = 0; // 0 to 1
+
+    // Particles
+    class P {
+      constructor() { this.reset(true); }
+      reset(init) {
+        this.x = Math.random() * W;
+        this.y = init ? Math.random() * H : H + 10;
+        this.r = Math.random() * 1.4 + .3;
+        this.vx = (Math.random() - .5) * .15;
+        this.vy = -(Math.random() * .25 + .08);
+        this.a = Math.random() * .3 + .05;
+        this.pulse = Math.random() * Math.PI * 2;
+        this.ps = Math.random() * .007 + .003;
+      }
+      update() {
+        this.x += this.vx; this.y += this.vy; this.pulse += this.ps;
+        if (this.y < -10 || this.x < -10 || this.x > W + 10) this.reset(false);
+      }
+      draw() {
+        const a = this.a * (0.5 + .5 * Math.sin(this.pulse)) * (1 - scrollDepth * .5 + .2);
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(91,156,246,${a})`; ctx.fill();
+      }
+    }
+    // Bigger bioluminescent orbs
+    class Orb {
+      constructor() {
+        this.x = Math.random() * W; this.y = Math.random() * H;
+        this.r = Math.random() * 60 + 30;
+        this.vx = (Math.random() - .5) * .08; this.vy = (Math.random() - .5) * .08;
+        this.a = Math.random() * .04 + .01;
+        this.pulse = Math.random() * Math.PI * 2; this.ps = Math.random() * .003 + .001;
+      }
+      update() {
+        this.x += this.vx; this.y += this.vy; this.pulse += this.ps;
+        if (this.x < -100 || this.x > W + 100 || this.y < -100 || this.y > H + 100) {
+          this.x = Math.random() * W; this.y = Math.random() * H;
+        }
+      }
+      draw() {
+        const a = this.a * (0.6 + .4 * Math.sin(this.pulse));
+        // Deeper = more cyan tint
+        const r = Math.round(91 - scrollDepth * 50);
+        const g = Math.round(156 + scrollDepth * 30);
+        const b = Math.round(246 - scrollDepth * 20);
+        const grd = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r);
+        grd.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+        grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = grd; ctx.fill();
+      }
+    }
+    // Submarine silhouette that descends
+    const subSvgPath = new Path2D("M-28,0 Q-28,-6 -20,-8 L20,-8 Q24,-8 26,-4 L32,-4 Q36,-4 36,0 Q36,4 32,4 L26,4 Q24,8 20,8 L-20,8 Q-28,6 -28,0 Z M-8,-8 L-8,-14 Q-8,-17 -4,-17 L4,-17 Q8,-17 8,-14 L8,-8 Z");
+
+    let pts = []; for (let i = 0; i < 100; i++) pts.push(new P());
+    let orbs = []; for (let i = 0; i < 8; i++) orbs.push(new Orb());
+
+    // Mouse light
+    let mlx = W / 2, mly = H / 2;
+    document.addEventListener('mousemove', e => { mlx = e.clientX; mly = e.clientY; });
+
+    function drawOcean() {
+      T++;
+      // Background shifts from surface blue to midnight deep
+      const r1 = Math.round(4 + scrollDepth * 2);
+      const g1 = Math.round(7 + scrollDepth * 3);
+      const b1 = Math.round(15 + scrollDepth * 8);
+      ctx.fillStyle = `rgb(${r1},${g1},${b1})`; ctx.fillRect(0, 0, W, H);
+
+      // Cursor reveal — flashlight
+      const gl = ctx.createRadialGradient(mlx, mly, 0, mlx, mly, 280);
+      gl.addColorStop(0, `rgba(91,156,246,${0.05 + scrollDepth * 0.04})`);
+      gl.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+
+      // Depth vignette — stronger as you dive
+      const vig = ctx.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .9);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, `rgba(0,0,0,${0.3 + scrollDepth * .4})`);
+      ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+      orbs.forEach(o => { o.update(); o.draw(); });
+      pts.forEach(p => { p.update(); p.draw(); });
+
+      // Connection lines — only near surface
+      if (scrollDepth < 0.6) {
+        const opacity = (1 - scrollDepth / 0.6) * 0.06;
+        for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 100) {
+            ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y);
+            ctx.strokeStyle = `rgba(91,156,246,${opacity * (1 - d / 100)})`; ctx.lineWidth = .4; ctx.stroke();
+          }
+        }
+      }
+
+      // Deep rays — appear only when deep
+      if (scrollDepth > 0.4) {
+        const rayAlpha = (scrollDepth - .4) / .6 * .08;
+        for (let i = 0; i < 5; i++) {
+          const rx = W * (.15 + i * .18) + Math.sin(T * .001 + i) * W * .05;
+          ctx.save();
+          ctx.globalAlpha = rayAlpha;
+          ctx.beginPath();
+          ctx.moveTo(rx, 0); ctx.lineTo(rx - W * .04, H); ctx.lineTo(rx + W * .04, H); ctx.closePath();
+          ctx.fillStyle = 'rgba(91,156,246,1)';
+          ctx.fill(); ctx.restore();
+        }
+      }
+
+      requestAnimationFrame(drawOcean);
+    }
+    drawOcean();
+
+    // ─── DEPTH SCROLL SYSTEM ───────────────────
+    const sections = Array.from(document.querySelectorAll('section[data-depth]'));
+    const maxDepth = 500;
+    const trackH = 260;
+    const NUM_DOTS = 7;
+
+    // Build depth dots
+    const dotsEl = document.getElementById('depth-dots');
+    for (let i = 0; i < NUM_DOTS; i++) {
+      const d = document.createElement('div'); d.className = 'depth-dot'; d.id = 'dd' + i;
+      dotsEl.appendChild(d);
+    }
+
+    function updateDepth() {
+      const scrolled = window.scrollY;
+      const docH = document.body.scrollHeight - window.innerHeight;
+      const prog = Math.min(scrolled / docH, 1);
+      scrollDepth = prog;
+
+      // Find current section
+      let currentSec = sections[0];
+      sections.forEach(s => {
+        if (scrolled >= s.offsetTop - window.innerHeight / 2) currentSec = s;
+      });
+      const secDepth = parseInt(currentSec.dataset.depth);
+      const secLabel = currentSec.dataset.label;
+      const secIndex = sections.indexOf(currentSec);
+
+      // Animate depth number
+      const displayDepth = (secDepth * (prog) + maxDepth * (1 - prog) * 0 + secDepth).toFixed(1);
+      document.getElementById('depth-num').textContent = secDepth;
+      document.getElementById('nav-depth-label').textContent = `−${secDepth}m — ${secLabel}`;
+
+      // Depth fill bar
+      const fillPct = (secIndex / (sections.length - 1)) * 100;
+      document.getElementById('depth-fill').style.height = fillPct + '%';
+
+      // Submarine position
+      document.getElementById('depth-sub').style.top = (fillPct / 100 * trackH - 8) + 'px';
+
+      // Dots
+      for (let i = 0; i < NUM_DOTS; i++) {
+        document.getElementById('dd' + i).classList.toggle('lit', i <= secIndex);
+      }
+
+      // Nav active
+      document.querySelectorAll('.nav-links a').forEach(a => {
+        a.classList.toggle('on', a.getAttribute('href') === '#' + currentSec.id);
+      });
+    }
+    window.addEventListener('scroll', updateDepth, { passive: true });
+    updateDepth();
+
+    // ─── REVEAL ───────────────────────────────
+    const rvEls = document.querySelectorAll('.rv,.rv-l,.rv-r');
+    const rvObs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); });
+    }, { threshold: 0.1 });
+    rvEls.forEach(el => rvObs.observe(el));
+
+    // ─── PROGRESS BARS ─────────────────────────
+    const barObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.querySelectorAll('.bar-fill[data-w]').forEach(b => {
+            b.style.width = '0';
+            setTimeout(() => { b.style.width = b.dataset.w + '%'; }, 120);
+          });
+        }
+      });
+    }, { threshold: .2 });
+    document.querySelectorAll('#s3').forEach(s => barObs.observe(s));
+  </script>
+</body>
+
+</html>
